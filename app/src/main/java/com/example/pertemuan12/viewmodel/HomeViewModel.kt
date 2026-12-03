@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.pertemuan12.modeldata.DataSiswa
 import com.example.pertemuan12.repositori.RepositoryDataSiswa
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
 
 sealed interface StatusUiSiswa {
     data class Success(val siswa: List<DataSiswa> = listOf()) : StatusUiSiswa
@@ -27,9 +29,7 @@ class HomeViewModel(private val repositoryDataSiswa: RepositoryDataSiswa): ViewM
             listSiswa = StatusUiSiswa.Loading
             listSiswa = try {
                 StatusUiSiswa.Success(repositoryDataSiswa.getDataSiswa())
-            } catch (e: Exception){
-                e.printStackTrace()
-                println("Error loadSiswa: ${e.message}")
+            } catch (e: Exception) {
                 StatusUiSiswa.Error
             }
         }
