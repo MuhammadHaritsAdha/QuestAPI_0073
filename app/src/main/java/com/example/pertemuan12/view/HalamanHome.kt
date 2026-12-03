@@ -1,32 +1,15 @@
 package com.example.pertemuan12.view
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -39,22 +22,25 @@ import com.example.pertemuan12.R
 import com.example.pertemuan12.modeldata.DataSiswa
 import com.example.pertemuan12.uicontroller.route.DestinasiHome
 import com.example.pertemuan12.viewmodel.HomeViewModel
-import com.example.pertemuan12.viewmodel.PenyediaViewModel
 import com.example.pertemuan12.viewmodel.StatusUiSiswa
+import com.example.pertemuan12.viewmodel.provider.PenyediaViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    // [parameter kurang jelas - cek lagi]
+    navigateToItemEntry: () -> Unit,
+    onNavigateToUpdate: (Int) -> Unit = {}, // [cek nama parameter di gambar]
     modifier: Modifier = Modifier,
-    onNavigateToItemEntry: () -> Unit, // [cek nama parameter di PetaNavigasi: navigateToItemEntry]
     viewModel: HomeViewModel = viewModel(factory = PenyediaViewModel.Factory)
 ) {
+    LaunchedEffect(Unit) {
+        viewModel.loadSiswa()
+    }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            SiswaTopAppBar( // [cek nama composable topBar]
+            SiswaTopAppBar(
                 title = stringResource(DestinasiHome.titleRes),
                 canNavigateBack = false,
                 scrollBehavior = scrollBehavior
@@ -62,23 +48,24 @@ fun HomeScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = onNavigateToItemEntry,
-                shape = MaterialTheme.shapes.small,
+                onClick = navigateToItemEntry,
+                shape = MaterialTheme.shapes.medium, // [cek shape]
                 modifier = Modifier.padding(dimensionResource(id = R.dimen.padding_large))
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.entry_siswa) // [cek stringResource]
+                    contentDescription = stringResource(R.string.entry_siswa)
                 )
             }
         }
     ) { innerPadding ->
         HomeBody(
-            itemSiswa = viewModel.listSiswa, // [cek nama state/property di viewModel]
-            retryAction = { viewModel.loadSiswa() },
+            itemSiswa = viewModel.listSiswa,
+            onSiswaClick = onNavigateToUpdate,
+            onRetry = { viewModel.loadSiswa() },
             modifier = modifier
                 .padding(innerPadding)
-                .fillMaxWidth()
+                .fillMaxSize()
         )
     }
 }
@@ -87,7 +74,7 @@ fun HomeScreen(
 fun HomeBody(
     itemSiswa: StatusUiSiswa,
     onSiswaClick: (Int) -> Unit = {},
-    retryAction: () -> Unit = {},
+    onRetry: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -96,13 +83,13 @@ fun HomeBody(
     ) {
         when (itemSiswa) {
             is StatusUiSiswa.Loading -> LoadingScreen(modifier = modifier.fillMaxSize())
-            is StatusUiSiswa.Success -> DaftarSiswa( // [cek nama composable list]
+            is StatusUiSiswa.Success -> DaftarSiswa(
                 itemSiswa = itemSiswa.siswa,
                 onSiswaClick = { onSiswaClick(it.id) },
                 modifier = modifier.padding(horizontal = dimensionResource(id = R.dimen.padding_small))
             )
             is StatusUiSiswa.Error -> ErrorScreen(
-                retryAction = retryAction, // [cek parameter retryAction]
+                retryAction = onRetry,
                 modifier = modifier.fillMaxSize()
             )
         }
@@ -128,20 +115,20 @@ fun ErrorScreen(retryAction: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Text(text = stringResource(R.string.gagal), modifier = Modifier.padding(16.dp))
         Button(onClick = retryAction) {
-            Text(stringResource(R.string.retry)) // [cek nama string]
+            Text(stringResource(R.string.retry))
         }
     }
 }
 
 @Composable
-fun DaftarSiswa( // [cek nama fungsi]
+fun DaftarSiswa(
     itemSiswa: List<DataSiswa>,
     onSiswaClick: (DataSiswa) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(modifier = modifier) {
         items(items = itemSiswa, key = { it.id }) { siswa ->
-            DataSiswaCard( // [cek nama fungsi card]
+            DataSiswaCard(
                 siswa = siswa,
                 modifier = Modifier
                     .padding(dimensionResource(id = R.dimen.padding_small))
@@ -152,7 +139,7 @@ fun DaftarSiswa( // [cek nama fungsi]
 }
 
 @Composable
-fun DataSiswaCard( // [cek nama fungsi]
+fun DataSiswaCard(
     siswa: DataSiswa,
     modifier: Modifier = Modifier
 ) {
@@ -173,7 +160,7 @@ fun DataSiswaCard( // [cek nama fungsi]
                 )
                 Spacer(Modifier.weight(1f))
                 Icon(
-                    imageVector = Icons.Default.Phone, // [cek icon]
+                    imageVector = Icons.Default.Phone,
                     contentDescription = null
                 )
                 Text(
